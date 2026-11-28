@@ -1,53 +1,52 @@
-package ru.netology.test;
+package ru.netology.page;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import ru.netology.domain.DataGenerator;
+import com.codeborne.selenide.SelenideElement;
 import ru.netology.domain.UserInfo;
-import ru.netology.page.OrderPage;
 
-import static com.codeborne.selenide.Selenide.open;
+import static com.codeborne.selenide.Selenide.$;
+import static com.codeborne.selenide.Condition.*;
 
-public class OrderCardTest {
+public class OrderPage {
 
-    private OrderPage orderPage;
+    private SelenideElement nameField = $("[data-test-id='name'] input");
+    private SelenideElement phoneField = $("[data-test-id='phone'] input");
+    private SelenideElement agreementCheckbox = $("[data-test-id='agreement']");
+    private SelenideElement submitButton = $("button.button");
 
-    @BeforeEach
-    void setUp() {
-        open("http://localhost:9999");
-        orderPage = new OrderPage();
+    private SelenideElement successMessage = $("[data-test-id='order-success']");
+
+    private SelenideElement nameError = $("[data-test-id='name'] .input__sub");
+    private SelenideElement phoneError = $("[data-test-id='phone'] .input__sub");
+    private SelenideElement agreementError = $("[data-test-id='agreement'] .checkbox__text");
+
+    public void fillForm(UserInfo user) {
+        nameField.setValue(user.getName());
+        phoneField.setValue(user.getPhone());
+        agreementCheckbox.click();
     }
 
-    // ---------- ПОЗИТИВНЫЙ ТЕСТ ----------
-    @Test
-    void shouldSubmitSuccessfullyWithValidData() {
-        UserInfo user = DataGenerator.generateUser();
-        orderPage.fillForm(user);
-        orderPage.submit();
-        orderPage.verifySuccess();
+    public void fillFormWithoutAgreement(UserInfo user) {
+        nameField.setValue(user.getName());
+        phoneField.setValue(user.getPhone());
     }
 
-    // ---------- НЕГАТИВНЫЕ ТЕСТЫ ----------
-
-    @Test
-    void shouldRejectNameWithLatinLetters() {
-        orderPage.fillForm(new UserInfo("Ivan Petrov", DataGenerator.generatePhone()));
-        orderPage.submit();
-        orderPage.verifyNameError(); // Проверяем, что ошибка есть
+    public void submit() {
+        submitButton.click();
     }
 
-    @Test
-    void shouldRejectPhoneWithoutPlus() {
-        orderPage.fillForm(new UserInfo(DataGenerator.generateName(), "89991234567"));
-        orderPage.submit();
-        orderPage.verifyPhoneError(); // Проверяем, что ошибка есть
+    public void verifySuccess() {
+        successMessage.shouldBe(visible);
     }
 
-    @Test
-    void shouldRejectFormWithoutAgreement() {
-        UserInfo user = DataGenerator.generateUser();
-        orderPage.fillFormWithoutAgreement(user);
-        orderPage.submit();
-        orderPage.verifyAgreementError(); // Проверяем, что ошибка есть
+    public void verifyNameError() {
+        nameError.shouldBe(visible);
+    }
+
+    public void verifyPhoneError() {
+        phoneError.shouldBe(visible);
+    }
+
+    public void verifyAgreementError() {
+        agreementError.shouldBe(visible);
     }
 }

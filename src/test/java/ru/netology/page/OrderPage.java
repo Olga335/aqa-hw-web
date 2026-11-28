@@ -18,7 +18,7 @@ public class OrderPage {
     private SelenideElement successMessage = $("[data-test-id='order-success']");
     private SelenideElement nameError = $("[data-test-id='name'] .input__sub");
     private SelenideElement phoneError = $("[data-test-id='phone'] .input__sub");
-    private SelenideElement agreementError = $("[data-test-id='agreement'] .input__sub");
+    private SelenideElement agreementError = $("[data-test-id='agreement'] .checkbox__text");
 
     // 1. Метод для позитивного теста (заполняет всё и ставит галочку)
     public void fillForm(UserInfo user) {

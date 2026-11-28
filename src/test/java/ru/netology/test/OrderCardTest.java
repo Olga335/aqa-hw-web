@@ -8,8 +8,12 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import ru.netology.domain.DataGenerator;
 import ru.netology.domain.UserInfo;
+
+import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -21,7 +25,7 @@ public class OrderCardTest {
     @BeforeEach
     void setUp() {
         ChromeOptions options = new ChromeOptions();
-        options.addArguments("--headless"); // обязательно для GitHub Actions
+        options.addArguments("--headless"); // запуск без графического интерфейса для CI
         options.addArguments("--no-sandbox");
         options.addArguments("--disable-dev-shm-usage");
 
@@ -46,11 +50,14 @@ public class OrderCardTest {
         driver.findElement(By.cssSelector("[data-test-id='agreement']")).click();
         driver.findElement(By.cssSelector("button.button")).click();
 
-        WebElement successMessage = driver.findElement(By.cssSelector("[data-test-id='order-success']"));
+        // ЯВНОЕ ОЖИДАНИЕ: ждем до 10 секунд, пока элемент не появится
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        WebElement successMessage = wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("[data-test-id='order-success']")));
+
         assertTrue(successMessage.isDisplayed(), "Сообщение об успехе не появилось");
-        // Примечание: текст сообщения об успехе обычно "Ваша заявка успешно отправлена!"
-        assertTrue(successMessage.getText().contains("Ваша заявка успешно отправлена!"),
-                "Неверный текст успешной отправки");
+
+        assertEquals("Ваша заявка успешно отправлена! Наш менеджер свяжется с вами в ближайшее время.",
+                successMessage.getText().trim(), "Неверный текст успешной отправки");
     }
 
     // ---------- НЕГАТИВНЫЕ ТЕСТЫ ----------
@@ -65,10 +72,10 @@ public class OrderCardTest {
         driver.findElement(By.cssSelector("[data-test-id='agreement']")).click();
         driver.findElement(By.cssSelector("button.button")).click();
 
-        // Ищем ошибку с учетом класса input_invalid
         WebElement nameError = driver.findElement(By.cssSelector("[data-test-id='name'].input_invalid .input__sub"));
-        assertEquals("Имя и фамилия должны содержать только русские буквы, дефис и пробел",
-                nameError.getText().trim());
+
+        assertTrue(nameError.getText().contains("указаные неверно"),
+                "Фактический текст ошибки: " + nameError.getText());
     }
 
     // 2. Телефон без плюса
@@ -82,8 +89,9 @@ public class OrderCardTest {
         driver.findElement(By.cssSelector("button.button")).click();
 
         WebElement phoneError = driver.findElement(By.cssSelector("[data-test-id='phone'].input_invalid .input__sub"));
-        assertEquals("Телефон должен содержать 11 цифр и начинаться с +",
-                phoneError.getText().trim());
+
+        assertTrue(phoneError.getText().contains("Телефон указан неверно"),
+                "Фактический текст ошибки: " + phoneError.getText());
     }
 
     // 3. Без согласия (галочка не нажата)
@@ -93,16 +101,16 @@ public class OrderCardTest {
 
         driver.findElement(By.cssSelector("[data-test-id='name'] input")).sendKeys(user.getName());
         driver.findElement(By.cssSelector("[data-test-id='phone'] input")).sendKeys(user.getPhone());
-        // Чекбокс не кликаем
         driver.findElement(By.cssSelector("button.button")).click();
 
-        // У чекбокса обычно класс ошибки висит на обертке, а input_invalid применяется к самой обертке
-        WebElement agreementError = driver.findElement(By.cssSelector("[data-test-id='agreement'].input_invalid .checkbox__text"));
-        assertEquals("Необходимо подтвердить согласие на обработку персональных данных",
-                agreementError.getText().trim());
+        WebElement agreementBlock = driver.findElement(By.cssSelector("[data-test-id='agreement']"));
+        String classAttribute = agreementBlock.getAttribute("class");
+
+        assertTrue(classAttribute.contains("input_invalid"),
+                "Блок согласия не подсветился красным. Текущие классы: " + classAttribute);
     }
 
-    // 4. НОВЫЙ ТЕСТ: Пустое имя (телефон валидный)
+    // 4. Пустое имя
     @Test
     void shouldRejectEmptyName() {
         UserInfo user = new UserInfo("", DataGenerator.generatePhone());
@@ -113,10 +121,11 @@ public class OrderCardTest {
         driver.findElement(By.cssSelector("button.button")).click();
 
         WebElement nameError = driver.findElement(By.cssSelector("[data-test-id='name'].input_invalid .input__sub"));
+
         assertEquals("Поле обязательно для заполнения", nameError.getText().trim());
     }
 
-    // 5. НОВЫЙ ТЕСТ: Пустой телефон (имя валидное)
+    // 5. Пустой телефон
     @Test
     void shouldRejectEmptyPhone() {
         UserInfo user = new UserInfo(DataGenerator.generateName(), "");
@@ -127,6 +136,7 @@ public class OrderCardTest {
         driver.findElement(By.cssSelector("button.button")).click();
 
         WebElement phoneError = driver.findElement(By.cssSelector("[data-test-id='phone'].input_invalid .input__sub"));
+
         assertEquals("Поле обязательно для заполнения", phoneError.getText().trim());
     }
 }

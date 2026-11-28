@@ -1,0 +1,1 @@
+[![Build and Test](https://github.com/Olga335/aqa-hw-web/actions/workflows/build.yml/badge.svg)](https://github.com/Olga335/aqa-hw-web/actions/workflows/build.yml)
